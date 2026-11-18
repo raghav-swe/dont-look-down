@@ -40,13 +40,23 @@ battery shown on the desk LCD. At 0% the cameras die and the door opens.
   and turn. Faster turning charges faster, up to a safe speed. Crank too hard and
   it grinds loudly, and the noise pulls every zombie in the building closer.
 - **Door lever** (desk, left): rolls the security shutter down or up. A closed
-  shutter stops zombies at the door (you will hear them knock) but costs
-  battery to hold and to operate, and it has a 30 second cooldown.
+  shutter stops zombies at the door (you will hear them knock) but drains
+  battery for as long as it stays shut, and each operation costs a little too.
+  There is no cooldown: keep it closed if you dare, and watch the battery.
 
 **Zombies** wander the hospital along its real floor plan. Each one gets a move
 every 8 seconds: half the time a random neighbouring room, half the time one
 step towards you. Reception is the last room before the Security Room, so that
 is where the shutter matters most.
+
+### Play on a laptop
+
+Open the site on a computer and pick **LAPTOP / MOUSE** on the first screen.
+The game loads IWSDK's Quest emulator (IWER): a virtual Quest 3 with its headset
+and both controllers drawn on screen, which you drive with the mouse. Use the
+controller panels (or drag the controller gizmos) and press the trigger to poke
+and select; tilt the virtual head down to reach the crank. On a Quest, or in any
+headset browser, the game skips this screen and starts native VR.
 
 ### Controls
 
@@ -77,7 +87,8 @@ npm run preview
 ```
 
 The dev server runs on `https://localhost:8081/` (accept the local certificate
-warning). To try it on a headset, open the network URL printed by
+warning) and already includes the emulator, so the laptop/headset chooser is
+only shown in the deployed build. To try it on a headset, open the network URL printed by
 `npm run dev` on a Quest on the same Wi-Fi.
 
 ## Deploy

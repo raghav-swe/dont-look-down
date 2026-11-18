@@ -24,7 +24,7 @@ export const GameConfig = {
     tickSeconds: 8, // each zombie's movement opportunity interval
     randomMoveChance: 0.5, // else one step toward the Security Room
   },
-  timeline: { alert: 2, haywire: 3, destroy: 5 }, // seconds, per monitor with a zombie present
+  timeline: { alert: 2, haywire: 3, destroy: 5, revisitStart: 1 }, // seconds, per monitor with a zombie present
   scare: { seconds: 1.6, clipStart: 3.7, panelDelay: 2.2 },
   battery: {
     start: 100,
@@ -43,7 +43,7 @@ export const GameConfig = {
     speedSmoothing: 0.25, // 0..1 low-pass on measured speed
   },
   doorRules: {
-    cooldownSec: 30,
+    cooldownSec: 0, // no cooldown: hold it shut and drain the battery if you dare
     animSec: 0.6,
     openScaleY: 0.02, // shutter rolled up
   },

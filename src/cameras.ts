@@ -37,6 +37,8 @@ export class CameraSystem extends createSystem({
   private textures: VideoTexture[] = [];
   private prevOn: boolean[] = [false, false, false, false, false, false];
   private prevHas: boolean[] = [false, false, false, false, false, false];
+  // Has the player already watched the zombie in this room during its current visit?
+  private seen: boolean[] = [false, false, false, false, false, false];
   private mats = new Map<number, ShaderMaterial>();
   private ai?: EntityAISystem;
 
@@ -75,6 +77,7 @@ export class CameraSystem extends createSystem({
     for (let i = 0; i < 6; i++) {
       this.prevOn[i] = false;
       this.prevHas[i] = false;
+      this.seen[i] = false;
       const v = this.videos[i];
       v.currentTime = 0;
       void v.play().then(() => v.pause()).catch(() => undefined);
@@ -126,23 +129,30 @@ export class CameraSystem extends createSystem({
       const has = ai.count(i) > 0;
       let seq = e.getValue(Monitor, 'seq') as number;
       let restarted = false;
+      // First sighting of a visit plays the clip from 0:00; every later
+      // switch-on during the same visit joins it 1 s in (0:01).
+      const startAt = this.seen[i] ? T.revisitStart : 0;
 
       if (has && !this.prevHas[i]) {
         if (on) {
-          seq = 0; // a zombie walked in while we watch: clip restarts
+          seq = 0; // a zombie walked in while we watch: clip restarts from the top
+          this.seen[i] = true;
           restarted = true;
         }
       } else if (!has && this.prevHas[i]) {
+        this.seen[i] = false; // the visit is over: next one starts fresh
         if (seq < T.haywire) seq = -1; // it left before the point of no return
         else if (on) restarted = true;
       }
-      if (on && !this.prevOn[i] && has) {
-        seq = 0;
+      if (on && !this.prevOn[i] && has && seq < 0) {
+        seq = startAt;
+        this.seen[i] = true;
         restarted = true;
       }
       if (!on && this.prevOn[i] && seq >= 0 && seq < T.haywire) seq = -1; // switched off in time
       if (on && has && seq < 0) {
-        seq = 0;
+        seq = startAt;
+        this.seen[i] = true;
         restarted = true;
       }
       this.prevOn[i] = on;
@@ -174,7 +184,7 @@ export class CameraSystem extends createSystem({
       const showVid = on && has && seq >= 0;
       u.uUseVid.value = showVid ? 1 : 0;
       if (showVid) {
-        if (restarted) v.currentTime = 0;
+        if (restarted) v.currentTime = Math.min(seq, 4.95);
         if (v.paused) void v.play().catch(() => undefined);
         else if (Math.abs(v.currentTime - seq) > 0.25) v.currentTime = Math.min(seq, 4.95);
       } else if (!v.paused) {

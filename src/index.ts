@@ -10,11 +10,19 @@ import { GameFlowSystem } from './game.js';
 import { MonitorSystem } from './monitors.js';
 import { RoomSystem } from './room.js';
 import { UISystem } from './ui.js';
+import { chooseMode, enableLaptopMode, isHeadsetBrowser, type PlayMode } from './laptopMode.js';
 
-World.create(
-  document.getElementById('scene-container') as HTMLDivElement,
-  projectOptions,
-).then((world) => {
+async function boot(): Promise<void> {
+  // Headsets go straight to native VR; the dev server already injects the
+  // emulator, so only the deployed build asks "laptop or headset?".
+  let mode: PlayMode = 'vr';
+  if (!import.meta.env.DEV && !isHeadsetBrowser()) mode = await chooseMode();
+  if (mode === 'laptop') await enableLaptopMode();
+
+  const world = await World.create(
+    document.getElementById('scene-container') as HTMLDivElement,
+    projectOptions,
+  );
   world.registerSystem(RoomSystem);
   world.registerSystem(BatterySystem);
   world.registerSystem(GameFlowSystem);
@@ -25,4 +33,15 @@ World.create(
   world.registerSystem(DoorSystem);
   world.registerSystem(UISystem);
   world.registerSystem(AudioSystem);
-});
+
+  // Laptop mode: enter the emulated session right away.
+  if (mode === 'laptop') {
+    try {
+      await world.launchXR();
+    } catch {
+      /* the "Enter XR" button is still available */
+    }
+  }
+}
+
+void boot();
