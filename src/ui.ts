@@ -13,6 +13,7 @@ import {
   Pressed,
   RayInteractable,
   SRGBColorSpace,
+  VideoTexture,
   type Entity,
 } from '@iwsdk/core';
 import { CameraSystem } from './cameras.js';
@@ -76,6 +77,11 @@ export class UISystem extends createSystem({
   private scareQuad!: Mesh;
   private scareMat!: MeshBasicMaterial;
   private scareVideo?: HTMLVideoElement;
+  private customVideo?: HTMLVideoElement;
+  private customTex?: VideoTexture;
+  private customReady = false;
+  private scareLen: number = C.scare.seconds;
+  private panelDelay: number = C.scare.panelDelay;
   private flow?: GameFlowSystem;
   private cams?: CameraSystem;
 
@@ -190,6 +196,25 @@ export class UISystem extends createSystem({
     this.scareQuad.visible = false;
     this.scareQuad.frustumCulled = false;
     this.player.head.add(this.flash, this.scareQuad);
+
+    // Optional custom jump-scare clip: used if the file exists, ignored if not.
+    const v = document.createElement('video');
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = 'auto';
+    v.loop = false;
+    v.crossOrigin = 'anonymous';
+    v.setAttribute('muted', '');
+    v.setAttribute('playsinline', '');
+    v.addEventListener('loadeddata', () => {
+      this.customReady = v.videoWidth > 0;
+    });
+    v.addEventListener('error', () => {
+      this.customReady = false;
+    });
+    v.src = `${import.meta.env.BASE_URL}${C.scare.clip}`;
+    v.load();
+    this.customVideo = v;
   }
 
   // ---------- drawing ----------
@@ -280,7 +305,7 @@ export class UISystem extends createSystem({
 
   private render(force = false): void {
     const phase = G.phase;
-    const panelVisible = phase === Phase.Menu || phase === Phase.Won || (phase === Phase.Lost && this.lostTimer >= C.scare.panelDelay);
+    const panelVisible = phase === Phase.Menu || phase === Phase.Won || (phase === Phase.Lost && this.lostTimer >= this.panelDelay);
     const key = `${phase}|${panelVisible}|${this.noteLeft > 0 ? this.note : ''}`;
     if (!force && key === this.lastKey) return;
     this.lastKey = key;
@@ -322,14 +347,28 @@ export class UISystem extends createSystem({
   private startScare(room: number): void {
     this.cams ??= this.world.getSystem(CameraSystem) as CameraSystem | undefined;
     this.lostTimer = 0;
-    this.scareLeft = C.scare.seconds;
-    const v = this.cams?.getVideo(room);
-    const t = this.cams?.getTexture(room);
+    let v = this.cams?.getVideo(room);
+    let t = this.cams?.getTexture(room);
+    this.scareLen = C.scare.seconds;
+    this.panelDelay = C.scare.panelDelay;
+    let from: number = C.scare.clipStart;
+    if (this.customReady && this.customVideo) {
+      // Real jump-scare clip: play it whole (capped), then show the panel.
+      this.customTex ??= new VideoTexture(this.customVideo);
+      this.customTex.colorSpace = SRGBColorSpace;
+      v = this.customVideo;
+      t = this.customTex;
+      from = 0;
+      const dur = Number.isFinite(v.duration) ? v.duration : C.scare.seconds;
+      this.scareLen = Math.min(C.scare.maxSeconds, Math.max(C.scare.seconds, dur));
+      this.panelDelay = this.scareLen + 0.6;
+    }
+    this.scareLeft = this.scareLen;
     if (v && t) {
       this.scareVideo = v;
       this.scareMat.map = t;
       this.scareMat.needsUpdate = true;
-      v.currentTime = C.scare.clipStart;
+      v.currentTime = from;
       void v.play().catch(() => undefined);
       this.scareQuad.visible = true;
     }
@@ -342,6 +381,7 @@ export class UISystem extends createSystem({
     this.scareQuad.visible = false;
     this.scareVideo?.pause();
     this.scareVideo = undefined;
+    this.customVideo?.pause();
   }
 
   update(delta: number): void {
@@ -352,13 +392,13 @@ export class UISystem extends createSystem({
       this.lostTimer += delta;
       if (this.scareLeft > 0) {
         this.scareLeft -= delta;
-        const k = Math.max(0, this.scareLeft / C.scare.seconds);
+        const k = Math.max(0, this.scareLeft / this.scareLen);
         (this.flash.material as MeshBasicMaterial).opacity = 0.18 + 0.4 * k;
         if (this.scareLeft <= 0) {
           this.scareQuad.visible = false;
           this.scareVideo?.pause();
         }
-      } else if (this.lostTimer > C.scare.panelDelay + 0.4) {
+      } else if (this.lostTimer > this.panelDelay + 0.4) {
         this.flash.visible = false;
       }
     }

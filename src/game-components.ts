@@ -7,6 +7,7 @@ export const Monitor = createComponent('Monitor', {
   onTime: { type: Types.Float32, default: 0 }, // seconds the feed has been on (drives the 5 s timeline, step 4)
   dead: { type: Types.Boolean, default: false }, // camera destroyed: permanent static
   seq: { type: Types.Float32, default: -1 }, // 5 s zombie timeline clock (-1 = not running)
+  distract: { type: Types.Float32, default: 0 }, // seconds of distraction flicker left on this feed
 });
 
 /** The hand-crank on the desk. */
@@ -30,6 +31,7 @@ export const Game = createComponent('Game', {
   shiftTime: { type: Types.Float32, default: 0 }, // seconds into the shift
   level: { type: Types.Int8, default: 1 },
   loseRoom: { type: Types.Int8, default: -1 }, // room index the killer came from
+  distractCooldown: { type: Types.Float32, default: 0 }, // console-wide distraction cooldown (s)
 });
 
 /** A zombie (pure simulation: no mesh; seen only through the CCTV clips). */
@@ -38,6 +40,7 @@ export const Zombie = createComponent('Zombie', {
   timer: { type: Types.Float32, default: 0 }, // time to next movement opportunity
   frozen: { type: Types.Float32, default: 0 }, // distraction freeze (P1)
   spawnAt: { type: Types.Float32, default: 0 },
+  lure: { type: Types.Int8, default: -1 }, // distraction: room to walk into on the next movement tick
 });
 
 /** A pokeable UI button; `action` is interpreted by UISystem. */
@@ -53,3 +56,8 @@ export const SecurityDoor = createComponent('SecurityDoor', {
 
 /** Desk lever that operates the door. */
 export const DoorLever = createComponent('DoorLever', {});
+
+/** A distraction button on the desk console; `room` is the room index (0..5). */
+export const DistractButton = createComponent('DistractButton', {
+  room: { type: Types.Int8, default: 0 },
+});

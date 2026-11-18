@@ -13,7 +13,6 @@ export const GameConfig = {
     size: [1.536, 0.864] as const,
     gap: 0.08, // space between monitors (m)
     // Grid is centred on the front wall horizontally and vertically, flush on it.
-    maxActive: 3, // Level 1: max monitors on at once
     centerYOffset: 0.05, // calibration so it looks centred against the photographed wall
   },
   game: {
@@ -25,7 +24,34 @@ export const GameConfig = {
     randomMoveChance: 0.5, // else one step toward the Security Room
   },
   timeline: { alert: 2, haywire: 3, destroy: 5, revisitStart: 1 }, // seconds, per monitor with a zombie present
-  scare: { seconds: 1.6, clipStart: 3.7, panelDelay: 2.2 },
+  scare: {
+    seconds: 1.6, // fallback scare length (borrowed zombie clip)
+    clipStart: 3.7,
+    panelDelay: 2.2,
+    // Optional custom jump-scare clip (zombie leaps at the player). If this
+    // file exists it plays on a loss; otherwise the fallback above is used.
+    clip: 'assets/scare/zombie_jump.mp4',
+    maxSeconds: 6,
+  },
+  distraction: {
+    cooldownSec: 60, // whole console: after any room's button, all rooms wait this long
+    batteryCost: 4,
+    flickerSeconds: 6, // the room's feed flickers (brightness/contrast) this long
+    freezeSeconds: 15, // zombies already in that room stay put this long
+    console: {
+      position: [-0.34, 0.745, -0.62] as const,
+      size: [0.5, 0.3] as const,
+      tiltDeg: 38,
+    },
+  },
+  map: {
+    // Facility map board on a pole at the desk's front-left corner.
+    position: [-0.78, 0.745, -0.38] as const,
+    poleHeight: 0.42,
+    size: [0.52, 0.42] as const,
+    tiltDeg: 18,
+    yawDeg: 28,
+  },
   battery: {
     start: 100,
     idlePerSec: 0.1,

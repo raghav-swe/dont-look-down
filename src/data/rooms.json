@@ -1,11 +1,11 @@
 {
   "rooms": {
-    "patient_ward":   { "cam": 1, "neighbors": ["reception", "janitor"], "distToSecurity": 2, "spawn": 1 },
+    "patient_ward":   { "cam": 1, "neighbors": ["reception", "janitor", "canteen"], "distToSecurity": 2, "spawn": 1 },
     "janitor":        { "cam": 2, "neighbors": ["patient_ward"], "distToSecurity": 3 },
     "reception":      { "cam": 3, "neighbors": ["parking", "visitor_lounge", "patient_ward", "security"], "distToSecurity": 1 },
     "parking":        { "cam": 4, "neighbors": ["reception"], "distToSecurity": 2, "spawn": 2 },
     "visitor_lounge": { "cam": 5, "neighbors": ["reception", "canteen"], "distToSecurity": 2 },
-    "canteen":        { "cam": 6, "neighbors": ["visitor_lounge"], "distToSecurity": 3 },
+    "canteen":        { "cam": 6, "neighbors": ["visitor_lounge", "patient_ward"], "distToSecurity": 3 },
     "security":       { "cam": null, "neighbors": ["reception"], "distToSecurity": 0 }
   }
 }

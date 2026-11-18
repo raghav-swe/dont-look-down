@@ -10,7 +10,7 @@ export function bindGame(e: Entity): void {
 
 export const Phase = { Menu: 0, Playing: 1, Won: 2, Lost: 3 } as const;
 
-type NumKey = 'battery' | 'doorCooldown' | 'advanceRequests' | 'phase' | 'shiftTime' | 'level' | 'loseRoom';
+type NumKey = 'battery' | 'doorCooldown' | 'advanceRequests' | 'phase' | 'shiftTime' | 'level' | 'loseRoom' | 'distractCooldown';
 type BoolKey = 'doorClosed' | 'crankHeld' | 'crankOverSpeed';
 const getN = (k: NumKey) => (entity ? (entity.getValue(Game, k) as number) : 0);
 const setN = (k: NumKey, v: number) => entity?.setValue(Game, k, v);
@@ -31,6 +31,8 @@ export const G = {
   set shiftTime(v: number) { setN('shiftTime', v); },
   get level() { return getN('level'); },
   set level(v: number) { setN('level', v); },
+  get distractCooldown() { return getN('distractCooldown'); },
+  set distractCooldown(v: number) { setN('distractCooldown', v); },
   get loseRoom() { return getN('loseRoom'); },
   set loseRoom(v: number) { setN('loseRoom', v); },
   get doorClosed() { return getB('doorClosed'); },
@@ -65,6 +67,7 @@ type Events = {
   haywire: [cam: number]; // eyes turn red (3 s)
   camDestroyed: [cam: number];
   door: [closed: boolean];
+  distract: [room: number];
   ui: [];
 };
 type Handler<K extends keyof Events> = (...args: Events[K]) => void;

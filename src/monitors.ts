@@ -11,9 +11,10 @@ import { Monitor } from './game-components.js';
 import { G, lcdFlash, Phase } from './gameState.js';
 
 /**
- * Step 2: poke (or ray-point) a monitor to switch its feed on/off, with a CRT
- * power-on/off animation, the active-monitor limit and a "MAX FEEDS" message
- * on the desk LCD. Dead (destroyed) cameras can never be switched on.
+ * Poke (or ray-point) a monitor to switch its feed on/off, with a CRT
+ * power-on/off animation. There is no cap on live feeds (battery is the limit).
+ * Dead (destroyed) cameras can never be switched on. A distraction makes the
+ * room's feed flicker (brightness/contrast) like failing overhead lights.
  */
 export class MonitorSystem extends createSystem({
   monitors: { required: [Monitor] },
@@ -48,10 +49,6 @@ export class MonitorSystem extends createSystem({
       lcdFlash.show('NO POWER', 'CRANK TO RESTORE', '', 'warn');
       return;
     }
-    if (this.activeCount() >= C.monitors.maxActive) {
-      lcdFlash.show('MAX FEEDS', `LIMIT ${C.monitors.maxActive}`, '', 'warn');
-      return;
-    }
     entity.setValue(Monitor, 'on', true);
     entity.setValue(Monitor, 'onTime', 0);
   }
@@ -84,6 +81,20 @@ export class MonitorSystem extends createSystem({
       // A dead camera shows static even though it can't be switched on.
       if (dead && p < 1) u.uPower.value = Math.min(1, p + step);
       u.uHover.value = e.hasComponent(Hovered) ? 1 : 0;
+
+      // Distraction: flickering "overhead lights" via brightness + contrast.
+      const d = e.getValue(Monitor, 'distract') as number;
+      if (d > 0) {
+        e.setValue(Monitor, 'distract', Math.max(0, d - delta));
+        const k = Math.min(1, d); // fade out over the last second
+        const seed = Math.floor(time * 14) + (e.getValue(Monitor, 'camIndex') as number) * 7.13;
+        const r = Math.abs(Math.sin(seed * 12.9898) * 43758.5453) % 1;
+        u.uBrightness.value = 1 + (0.12 + 1.5 * r - 1) * k;
+        u.uContrast.value = 1 + (0.6 + 1.2 * r - 1) * k;
+      } else if (u.uBrightness.value !== 1) {
+        u.uBrightness.value = 1;
+        u.uContrast.value = 1;
+      }
     }
   }
 }

@@ -33,6 +33,7 @@ export class EntityAISystem extends createSystem({
       z.setValue(Zombie, 'spawnAt', C.game.spawnTimes[i] ?? i * 20);
       z.setValue(Zombie, 'timer', Math.random() * C.game.tickSeconds);
       z.setValue(Zombie, 'frozen', 0);
+      z.setValue(Zombie, 'lure', -1);
       i++;
     }
   }
@@ -44,6 +45,21 @@ export class EntityAISystem extends createSystem({
       if (z.getValue(Zombie, 'room') === room) n++;
     }
     return n;
+  }
+
+  /**
+   * Room distraction: zombies already in `room` freeze there (they skip movement
+   * ticks); zombies in connected rooms head into it on their next movement tick.
+   */
+  distract(room: number): void {
+    for (const z of this.queries.zombies.entities) {
+      const r = z.getValue(Zombie, 'room') as number;
+      if (r === room) {
+        z.setValue(Zombie, 'frozen', C.distraction.freezeSeconds);
+      } else if (r >= 0 && NEIGHBORS[room].includes(r)) {
+        z.setValue(Zombie, 'lure', room);
+      }
+    }
   }
 
   /** Every zombie in `room` advances one room closer to Security (camera-destroyed burst). */
@@ -84,7 +100,13 @@ export class EntityAISystem extends createSystem({
       let timer = (z.getValue(Zombie, 'timer') as number) - delta;
       if (timer <= 0) {
         timer += C.game.tickSeconds;
-        if (frozen <= 0) this.moveRoll(z, room);
+        const lure = z.getValue(Zombie, 'lure') as number;
+        if (lure >= 0) {
+          z.setValue(Zombie, 'lure', -1);
+          if (frozen <= 0) this.tryMove(z, room, lure); // drawn toward the noise
+        } else if (frozen <= 0) {
+          this.moveRoll(z, room);
+        }
       }
       z.setValue(Zombie, 'timer', timer);
     }

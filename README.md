@@ -23,8 +23,8 @@ front of you, and the whole game is played with tracked hands (no controllers).
 
 **Watch the cameras.** Six CCTV monitors cover the hospital: Patient Ward,
 Janitor's Closet, Reception, Parking, Visitor Lounge and Canteen. Poke (or point
-at and pinch) a monitor to switch its feed on or off. You can only run **3 feeds
-at once**.
+at and pinch) a monitor to switch its feed on or off. There is no limit on live
+feeds, but each one drains the battery.
 
 **Don't stare too long.** A live camera makes noise. If a zombie is in a room
 you are watching, it notices the camera after 2 seconds, goes into a frenzy at
@@ -39,6 +39,14 @@ battery shown on the desk LCD. At 0% the cameras die and the door opens.
 - **Hand crank** (desk, front edge): look down so the crank is in view, grab it
   and turn. Faster turning charges faster, up to a safe speed. Crank too hard and
   it grinds loudly, and the noise pulls every zombie in the building closer.
+- **Distraction console** (desk, behind the lever): one button per room. It rings
+  that room's intercom, phone or gong clock, makes its camera flicker, freezes any
+  zombie already there for 15 seconds and draws neighbouring zombies in. Each use
+  costs a little battery, and the whole console then waits **one minute** before
+  any room's button works again.
+- **Facility map** (a board on a pole at the desk's front-left corner): shows the
+  floor plan, which cameras are live, off or destroyed, and the state of the
+  security door. It does not show the zombies.
 - **Door lever** (desk, left): rolls the security shutter down or up. A closed
   shutter stops zombies at the door (you will hear them knock) but drains
   battery for as long as it stays shut, and each operation costs a little too.
@@ -47,7 +55,8 @@ battery shown on the desk LCD. At 0% the cameras die and the door opens.
 **Zombies** wander the hospital along its real floor plan. Each one gets a move
 every 8 seconds: half the time a random neighbouring room, half the time one
 step towards you. Reception is the last room before the Security Room, so that
-is where the shutter matters most.
+is where the shutter matters most. The canteen connects to both the visitor
+lounge and the patient ward.
 
 ### Play on a laptop
 
@@ -62,7 +71,7 @@ headset browser, the game skips this screen and starts native VR.
 
 | Action | Gesture |
 |---|---|
-| Switch a monitor on/off, press the door lever, press menu buttons | Poke with the index finger, or point and pinch |
+| Switch a monitor on/off, press the door lever, distraction buttons, menu buttons | Poke with the index finger, or point and pinch |
 | Operate the crank | Pinch the handle (head pitched down) and turn |
 | Start / restart | Poke **START SHIFT** / **PLAY AGAIN** on the terminal above the desk |
 
@@ -70,8 +79,8 @@ headset browser, the game skips this screen and starts native VR.
 
 | Level | Status |
 |---|---|
-| **Uneasy** (3 zombies, 3 feeds) | Playable |
-| Paranoid | Coming soon |
+| **Uneasy** (3 zombies) | Playable |
+| Paranoid | Coming soon (needs the 2-zombie and 3-zombie room clips) |
 | Psychotic | Coming soon |
 
 ## Run it
@@ -122,14 +131,17 @@ src/config/gameConfig.ts every tunable number: timings, battery, crank, layout
 src/data/rooms.json      hospital floor plan the zombies walk
 src/ai.ts                EntityAISystem (zombie movement)
 src/cameras.ts           5 s zombie timeline + video clips
-src/monitors.ts          monitor toggle, power-on, feed limit
+src/monitors.ts          monitor toggle, power-on, flicker
 src/cctvShader.ts        monitor GLSL
 src/battery.ts           battery, desk LCD
 src/crank.ts, door.ts    crank and shutter
+src/distraction.ts       per-room distraction console
+src/mapHud.ts            facility map board
 src/game.ts, ui.ts       game flow, terminal, clock, jump scare
 src/audio.ts             synthesised sound
 src/room.ts, roomBox.ts  room, desk, monitor wall, panorama box projection
 public/assets/           panorama, CCTV stills, zombie clips
+                         (optional: scare/zombie_jump.mp4 plays on a loss)
 assets/                  original source images and clips
 CONTEXT.md               design spec
 ```

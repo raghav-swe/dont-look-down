@@ -78,7 +78,7 @@ export class BatterySystem extends createSystem({
     }
     const pct = Math.ceil(battery);
     L[0] = `BATT ${pct}%`;
-    L[1] = `FEEDS ${active}/${C.monitors.maxActive}`;
+    L[1] = `FEEDS ${active}`;
     const cd = G.doorCooldown;
     L[2] = `DOOR ${G.doorClosed ? 'CLOSED' : 'OPEN'}${cd > 0 ? ` ${Math.ceil(cd)}s` : ''}`;
     this.lcd.show(L, battery < 20 ? 'warn' : 'ok');

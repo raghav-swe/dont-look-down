@@ -40,6 +40,7 @@ export class AudioSystem extends createSystem({
       bus.on('haywire', (cam) => this.growl(cam, true)),
       bus.on('camDestroyed', (cam) => this.crash(cam)),
       bus.on('door', (closed) => this.slam(closed)),
+      bus.on('distract', (room) => this.soundmaker(room)),
       bus.on('lose', () => this.sting()),
       bus.on('win', () => this.chime()),
     );
@@ -302,6 +303,74 @@ export class AudioSystem extends createSystem({
     }
     this.burst(t, 0.9, 0.9, 1800, 'bandpass', this.master!);
     this.thump(t, 45, 1.0, 0.9, this.master!);
+  }
+
+  /** Room soundmakers: intercom chime + announcement, ringing phone, or gong clock. */
+  private soundmaker(room: number): void {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime + 0.05;
+    const pos = this.monitorPos[room] ?? this.tmp.set(0, 1.4, -2.2);
+    const p = this.panner(pos);
+    p.connect(this.master!);
+    const kind = (['intercom', 'gong', 'phone', 'intercom', 'gong', 'phone'] as const)[room] ?? 'phone';
+    const tone = (f: number, at: number, dur: number, peak: number, type: OscillatorType = 'sine') => {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.value = f;
+      const g = ctx.createGain();
+      this.env(g, at, peak, 0.01, dur);
+      o.connect(g).connect(p);
+      o.start(at);
+      o.stop(at + dur + 0.1);
+    };
+    if (kind === 'intercom') {
+      tone(880, t, 0.4, 0.4);
+      tone(660, t + 0.45, 0.6, 0.4);
+      // Muffled "announcement": noise swept through a talking-ish band-pass.
+      const n = this.noiseSource(false);
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.Q.value = 5;
+      f.frequency.setValueAtTime(500, t + 1.2);
+      for (let i = 1; i < 12; i++) f.frequency.linearRampToValueAtTime(400 + Math.random() * 1400, t + 1.2 + i * 0.16);
+      const g = ctx.createGain();
+      this.env(g, t + 1.2, 0.5, 0.1, 1.9);
+      n.connect(f).connect(g).connect(p);
+      n.start(t + 1.2, Math.random());
+      n.stop(t + 3.4);
+    } else if (kind === 'phone') {
+      for (let ring = 0; ring < 3; ring++) {
+        for (let pulse = 0; pulse < 2; pulse++) {
+          const at = t + ring * 2 + pulse * 0.45;
+          for (const f of [440, 480]) {
+            const o = ctx.createOscillator();
+            o.type = 'square';
+            o.frequency.value = f;
+            const am = ctx.createOscillator();
+            am.frequency.value = 20;
+            const ag = ctx.createGain();
+            ag.gain.value = 0.5;
+            const g = ctx.createGain();
+            g.gain.value = 0;
+            am.connect(ag).connect(g.gain);
+            this.env(g, at, 0.12, 0.01, 0.35);
+            o.connect(g).connect(p);
+            o.start(at);
+            am.start(at);
+            o.stop(at + 0.45);
+            am.stop(at + 0.45);
+          }
+        }
+      }
+    } else {
+      // Gong clock: three slow strikes with inharmonic partials.
+      for (let strike = 0; strike < 3; strike++) {
+        const at = t + strike * 1.5;
+        [110, 164.8, 221, 331, 487].forEach((f, i) => tone(f, at, 2.6 - i * 0.3, 0.3 / (i + 1)));
+        this.thump(at, 60, 0.5, 0.2, p);
+      }
+    }
   }
 
   private chime(): void {

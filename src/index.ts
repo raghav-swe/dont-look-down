@@ -5,8 +5,10 @@ import { AudioSystem } from './audio.js';
 import { BatterySystem } from './battery.js';
 import { CameraSystem } from './cameras.js';
 import { CrankSystem } from './crank.js';
+import { DistractionSystem } from './distraction.js';
 import { DoorSystem } from './door.js';
 import { GameFlowSystem } from './game.js';
+import { MapHudSystem } from './mapHud.js';
 import { MonitorSystem } from './monitors.js';
 import { RoomSystem } from './room.js';
 import { UISystem } from './ui.js';
@@ -31,6 +33,8 @@ async function boot(): Promise<void> {
   world.registerSystem(CameraSystem);
   world.registerSystem(CrankSystem);
   world.registerSystem(DoorSystem);
+  world.registerSystem(DistractionSystem);
+  world.registerSystem(MapHudSystem);
   world.registerSystem(UISystem);
   world.registerSystem(AudioSystem);
 

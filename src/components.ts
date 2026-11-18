@@ -2,6 +2,7 @@ import { defineComponents } from '@iwsdk/core';
 import {
   Crank,
   CrankHandle,
+  DistractButton,
   DoorLever,
   Game,
   Monitor,
@@ -19,4 +20,5 @@ export default defineComponents([
   Game,
   Zombie,
   UiButton,
+  DistractButton,
 ]);
