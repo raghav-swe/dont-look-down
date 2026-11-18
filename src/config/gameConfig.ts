@@ -1,14 +1,7 @@
 // Every tunable number lives here (CONTEXT.md section 0.2).
 export const GameConfig = {
   shiftSeconds: 300,
-  room: {
-    width: 3.2, // x
-    depth: 3.2, // z
-    height: 2.6,
-    centerZ: -0.4,
-    domeRadius: 3.2, // panorama dome radius: bigger = bigger room
-    photoHeight: 1.6, // height the panorama was shot from (floor magnification)
-  },
+  room: {}, // geometry now comes from `panorama` below
   desk: {
     size: [1.5, 0.05, 0.6] as const,
     topY: 0.72,
@@ -17,12 +10,32 @@ export const GameConfig = {
   monitors: {
     cols: 3,
     rows: 2,
-    size: [0.96, 0.54] as const,
-    spacingX: 1.0,
-    spacingY: 0.58,
-    centerY: 1.55,
-    z: -1.08,
-    tiltBackDeg: 12,
+    size: [1.536, 0.864] as const,
+    gap: 0.08, // space between monitors (m)
+    // Grid is centred on the front wall horizontally and vertically, flush on it.
+    maxActive: 3, // Level 1: max monitors on at once
+    centerYOffset: 0.05, // calibration so it looks centred against the photographed wall
+  },
+  battery: {
+    start: 100,
+    idlePerSec: 0.1,
+    perMonitorPerSec: 0.08,
+    doorClosedPerSec: 0.12,
+    doorOperationCost: 2,
+    drainMultiplier: 1.0, // Level 3 = 2.0
+  },
+  crankRules: {
+    chargePerSec: 3.0, // battery %/s at the safe speed
+    safeRevPerSec: 1.2, // above this: grinding + global zombie advance
+    minRevPerSec: 0.15, // ignore slower jitter
+    lookDownPitchDeg: -35, // head must pitch below this to grip
+    advanceIntervalSec: 3, // one global advance per N s of continuous over-speed
+    speedSmoothing: 0.25, // 0..1 low-pass on measured speed
+  },
+  doorRules: {
+    cooldownSec: 30,
+    animSec: 0.6,
+    openScaleY: 0.02, // shutter rolled up
   },
   crank: {
     // Mounted on the desk's front edge, axis pointing at the player (+z).
@@ -30,15 +43,40 @@ export const GameConfig = {
     shaftLength: 0.1,
     armLength: 0.12,
   },
+  // Door slab is sized/placed from panorama.door (see doorwayRect in roomBox.ts).
   door: {
-    // Shutter in front of the panorama's doorway, to the player's left.
-    position: [-2.4, 1.15, 0] as const,
-    size: [1.7, 2.3, 0.06] as const,
+    thickness: 0.08,
+    frameBar: 0.06,
   },
+  // The panorama is projected onto a real box room. Distances are in units of
+  // `scale` metres, measured from the camera that took the photo.
   panorama: {
-    // Yaw (radians) that puts the image's doorway on the player's left (-x).
-    yaw: -1.45,
+    scale: 3.5, // bigger = bigger room (and bigger door)
+    uFront: 0.0111, // panorama u of the direction that points at the front wall
+    frontDist: 0.622, // capture point -> front wall (monitor wall)
+    backDist: 1.0,
+    leftDist: 0.7626, // door wall
+    rightDist: 0.7038, // window wall
+    camHeight: 0.332, // capture-point height above the floor
+    height: 0.754, // floor to ceiling
+    // Photographed doorway (panorama u/v) on the left wall.
+    door: { u: [0.7145, 0.8345] as const, v: [0.38, 0.636] as const },
   },
+  lcd: {
+    size: [0.26, 0.1] as const,
+    position: [0, 0.745, -0.45] as const, // on the desk, centre
+    tiltDeg: 40,
+    messageSeconds: 1.6, // how long "MAX FEEDS" shows
+  },
+  shader: {
+    grain: 0.05,
+    scanlines: 0.07,
+    vignette: 0.35,
+    chroma: 0.0012,
+    flicker: 0.015,
+    powerSeconds: 0.45, // CRT power-on time
+  },
+  floorMat: { radius: 0.9, position: [0, 0.003, -0.2] as const },
   lever: {
     position: [-0.5, 0.78, -0.4] as const,
   },
