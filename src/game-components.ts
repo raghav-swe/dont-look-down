@@ -6,6 +6,7 @@ export const Monitor = createComponent('Monitor', {
   on: { type: Types.Boolean, default: false },
   onTime: { type: Types.Float32, default: 0 }, // seconds the feed has been on (drives the 5 s timeline, step 4)
   dead: { type: Types.Boolean, default: false }, // camera destroyed: permanent static
+  seq: { type: Types.Float32, default: -1 }, // 5 s zombie timeline clock (-1 = not running)
 });
 
 /** The hand-crank on the desk. */
@@ -24,7 +25,24 @@ export const Game = createComponent('Game', {
   doorCooldown: { type: Types.Float32, default: 0 },
   crankHeld: { type: Types.Boolean, default: false },
   crankOverSpeed: { type: Types.Boolean, default: false },
-  advanceRequests: { type: Types.Int32, default: 0 }, // loud-crank global advances waiting for the AI (step 4)
+  advanceRequests: { type: Types.Int32, default: 0 }, // loud-crank global advances waiting for the AI
+  phase: { type: Types.Int8, default: 0 }, // 0 menu, 1 playing, 2 won, 3 lost
+  shiftTime: { type: Types.Float32, default: 0 }, // seconds into the shift
+  level: { type: Types.Int8, default: 1 },
+  loseRoom: { type: Types.Int8, default: -1 }, // room index the killer came from
+});
+
+/** A zombie (pure simulation: no mesh; seen only through the CCTV clips). */
+export const Zombie = createComponent('Zombie', {
+  room: { type: Types.Int8, default: -1 }, // index into rooms.json order, -1 = not spawned
+  timer: { type: Types.Float32, default: 0 }, // time to next movement opportunity
+  frozen: { type: Types.Float32, default: 0 }, // distraction freeze (P1)
+  spawnAt: { type: Types.Float32, default: 0 },
+});
+
+/** A pokeable UI button; `action` is interpreted by UISystem. */
+export const UiButton = createComponent('UiButton', {
+  action: { type: Types.Int8, default: 0 },
 });
 
 /** The security door slab. */

@@ -8,7 +8,7 @@ import {
 } from '@iwsdk/core';
 import { GameConfig as C } from './config/gameConfig.js';
 import { Crank, CrankHandle } from './game-components.js';
-import { G, lcdFlash } from './gameState.js';
+import { G, lcdFlash, Phase } from './gameState.js';
 
 const TAU = Math.PI * 2;
 
@@ -112,7 +112,7 @@ export class CrankSystem extends createSystem({
     }
 
     const eff = this.speed < R.minRevPerSec ? 0 : this.speed;
-    if (G.crankHeld && eff > 0) {
+    if (G.phase === Phase.Playing && G.crankHeld && eff > 0) {
       const charge = R.chargePerSec * Math.min(eff / R.safeRevPerSec, 1) * delta;
       G.battery = Math.min(C.battery.start, G.battery + charge);
       over = eff > R.safeRevPerSec;

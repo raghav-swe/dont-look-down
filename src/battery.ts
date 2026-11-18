@@ -1,7 +1,7 @@
 import { createSystem } from '@iwsdk/core';
 import { GameConfig as C } from './config/gameConfig.js';
 import { Game, Monitor } from './game-components.js';
-import { bindGame, G, lcdFlash } from './gameState.js';
+import { bindGame, G, lcdFlash, Phase } from './gameState.js';
 import { Lcd } from './lcd.js';
 
 /**
@@ -30,7 +30,8 @@ export class BatterySystem extends createSystem({
     }
 
     let battery = G.battery;
-    if (battery > 0) {
+    const playing = G.phase === Phase.Playing;
+    if (playing && battery > 0) {
       const drain =
         (B.idlePerSec +
           B.perMonitorPerSec * active +
@@ -40,7 +41,7 @@ export class BatterySystem extends createSystem({
       G.battery = battery;
     }
 
-    if (battery <= 0) {
+    if (playing && battery <= 0) {
       // Power out: every feed dies and the shutter fails open.
       for (const e of this.queries.monitors.entities) {
         if (e.getValue(Monitor, 'on')) {
@@ -61,6 +62,13 @@ export class BatterySystem extends createSystem({
       return;
     }
     const L = this.lines;
+    if (G.phase !== Phase.Playing) {
+      L[0] = G.phase === Phase.Won ? 'SHIFT OVER' : G.phase === Phase.Lost ? 'BREACH' : "AFTON'S";
+      L[1] = G.phase === Phase.Won ? '6:00 AM' : G.phase === Phase.Lost ? 'FACILITY LOST' : 'SECURITY';
+      L[2] = G.phase === Phase.Menu ? 'PRESS START' : 'PLAY AGAIN?';
+      this.lcd.show(L, G.phase === Phase.Lost ? 'warn' : 'ok');
+      return;
+    }
     if (battery <= 0) {
       L[0] = 'NO POWER';
       L[1] = 'CRANK TO RESTORE';

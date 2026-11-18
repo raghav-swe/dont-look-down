@@ -16,6 +16,16 @@ export const GameConfig = {
     maxActive: 3, // Level 1: max monitors on at once
     centerYOffset: 0.05, // calibration so it looks centred against the photographed wall
   },
+  game: {
+    zombies: 3, // Level 1
+    roomCapacity: 1, // max zombies per room (clips show a single zombie)
+    spawnRoom: 'patient_ward',
+    spawnTimes: [0, 20, 40] as const, // seconds into the shift each zombie is released (waits for a free spawn room)
+    tickSeconds: 8, // each zombie's movement opportunity interval
+    randomMoveChance: 0.5, // else one step toward the Security Room
+  },
+  timeline: { alert: 2, haywire: 3, destroy: 5 }, // seconds, per monitor with a zombie present
+  scare: { seconds: 1.6, clipStart: 3.7, panelDelay: 2.2 },
   battery: {
     start: 100,
     idlePerSec: 0.1,
@@ -75,6 +85,10 @@ export const GameConfig = {
     chroma: 0.0012,
     flicker: 0.015,
     powerSeconds: 0.45, // CRT power-on time
+  },
+  ui: {
+    panel: { size: [1.0, 0.532] as const, position: [0, 1.16, -0.72] as const, tiltDeg: 20 },
+    clock: { size: [0.16, 0.06] as const, position: [0.3, 0.745, -0.62] as const, tiltDeg: 35 },
   },
   floorMat: { radius: 0.9, position: [0, 0.003, -0.2] as const },
   lever: {

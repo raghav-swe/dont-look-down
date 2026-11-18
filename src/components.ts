@@ -1,5 +1,14 @@
 import { defineComponents } from '@iwsdk/core';
-import { Crank, CrankHandle, DoorLever, Game, Monitor, SecurityDoor } from './game-components.js';
+import {
+  Crank,
+  CrankHandle,
+  DoorLever,
+  Game,
+  Monitor,
+  SecurityDoor,
+  UiButton,
+  Zombie,
+} from './game-components.js';
 
 export default defineComponents([
   Monitor,
@@ -8,4 +17,6 @@ export default defineComponents([
   SecurityDoor,
   DoorLever,
   Game,
+  Zombie,
+  UiButton,
 ]);

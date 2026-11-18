@@ -1,4 +1,4 @@
-import { PlaneGeometry, ShaderMaterial, SRGBColorSpace, type Texture } from '@iwsdk/core';
+import { DataTexture, PlaneGeometry, ShaderMaterial, SRGBColorSpace, type Texture } from '@iwsdk/core';
 import { GameConfig } from './config/gameConfig.js';
 
 const VERT = /* glsl */ `
@@ -16,6 +16,10 @@ void main() {
  */
 const FRAG = /* glsl */ `
 uniform sampler2D uTex;
+uniform sampler2D uVid;
+uniform float uUseVid;      // 1 = show the zombie clip instead of the empty-room still
+uniform float uHaywire;     // 1 = zombie frenzy: red tint + jitter
+uniform float uAlert;       // brief pulse when the zombie notices the camera
 uniform float uHasTex;
 uniform float uTime;
 uniform float uPower;       // 0 = off, 1 = fully on (animated by MonitorSystem)
@@ -38,14 +42,30 @@ float hash(vec2 p) {
 void main() {
   vec2 uv = vUv;
 
-  // Chroma shift grows toward the edges.
+  // Haywire: horizontal tearing.
+  float jit = (hash(vec2(floor(uv.y * 90.0), floor(uTime * 30.0))) - 0.5) * 0.02 * uHaywire;
+  uv.x += jit;
+
+  // Chroma shift grows toward the edges (and with haywire).
   vec2 fromC = uv - 0.5;
-  float ca = uChroma * (0.4 + dot(fromC, fromC) * 3.0);
-  vec3 col = vec3(
-    texture2D(uTex, uv + vec2(ca, 0.0)).r,
-    texture2D(uTex, uv).g,
-    texture2D(uTex, uv - vec2(ca, 0.0)).b
-  ) * uHasTex;
+  float ca = (uChroma + 0.004 * uHaywire) * (0.4 + dot(fromC, fromC) * 3.0);
+  vec3 col;
+  if (uUseVid > 0.5) {
+    col = vec3(
+      texture2D(uVid, uv + vec2(ca, 0.0)).r,
+      texture2D(uVid, uv).g,
+      texture2D(uVid, uv - vec2(ca, 0.0)).b
+    );
+  } else {
+    col = vec3(
+      texture2D(uTex, uv + vec2(ca, 0.0)).r,
+      texture2D(uTex, uv).g,
+      texture2D(uTex, uv - vec2(ca, 0.0)).b
+    ) * uHasTex;
+  }
+  // Red frenzy tint and a brief white pulse when the zombie notices us.
+  col = mix(col, col * vec3(1.7, 0.45, 0.4) + vec3(0.1, 0.0, 0.0), uHaywire);
+  col += uAlert * vec3(0.18, 0.2, 0.22);
 
   // Dead camera: chunky animated static.
   float st = hash(floor(uv * vec2(256.0, 144.0)) + floor(uTime * 24.0) * vec2(17.0, 31.0));
@@ -87,11 +107,19 @@ void main() {
 
 export const screenGeometry = (w: number, h: number) => new PlaneGeometry(w, h);
 
+// 1x1 placeholder bound to uVid until a camera gets its video texture.
+const DUMMY = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+DUMMY.needsUpdate = true;
+
 export function createCctvMaterial(seed: number): ShaderMaterial {
   const S = GameConfig.shader;
   return new ShaderMaterial({
     uniforms: {
       uTex: { value: null },
+      uVid: { value: DUMMY },
+      uUseVid: { value: 0 },
+      uHaywire: { value: 0 },
+      uAlert: { value: 0 },
       uHasTex: { value: 0 },
       uTime: { value: 0 },
       uPower: { value: 0 },

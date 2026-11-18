@@ -8,35 +8,37 @@ export function bindGame(e: Entity): void {
   entity = e;
 }
 
-const num = (k: 'battery' | 'doorCooldown' | 'advanceRequests') => ({
-  get: () => (entity ? (entity.getValue(Game, k) as number) : 0),
-  set: (v: number) => entity?.setValue(Game, k, v),
-});
-const bool = (k: 'doorClosed' | 'crankHeld' | 'crankOverSpeed') => ({
-  get: () => (entity ? (entity.getValue(Game, k) as boolean) : false),
-  set: (v: boolean) => entity?.setValue(Game, k, v),
-});
-const b = num('battery');
-const dc = num('doorCooldown');
-const ar = num('advanceRequests');
-const door = bool('doorClosed');
-const held = bool('crankHeld');
-const over = bool('crankOverSpeed');
+export const Phase = { Menu: 0, Playing: 1, Won: 2, Lost: 3 } as const;
+
+type NumKey = 'battery' | 'doorCooldown' | 'advanceRequests' | 'phase' | 'shiftTime' | 'level' | 'loseRoom';
+type BoolKey = 'doorClosed' | 'crankHeld' | 'crankOverSpeed';
+const getN = (k: NumKey) => (entity ? (entity.getValue(Game, k) as number) : 0);
+const setN = (k: NumKey, v: number) => entity?.setValue(Game, k, v);
+const getB = (k: BoolKey) => (entity ? (entity.getValue(Game, k) as boolean) : false);
+const setB = (k: BoolKey, v: boolean) => entity?.setValue(Game, k, v);
 
 /** Typed view over the Game singleton (no allocation per access). */
 export const G = {
-  get battery() { return b.get(); },
-  set battery(v: number) { b.set(v); },
-  get doorCooldown() { return dc.get(); },
-  set doorCooldown(v: number) { dc.set(v); },
-  get advanceRequests() { return ar.get(); },
-  set advanceRequests(v: number) { ar.set(v); },
-  get doorClosed() { return door.get(); },
-  set doorClosed(v: boolean) { door.set(v); },
-  get crankHeld() { return held.get(); },
-  set crankHeld(v: boolean) { held.set(v); },
-  get crankOverSpeed() { return over.get(); },
-  set crankOverSpeed(v: boolean) { over.set(v); },
+  get battery() { return getN('battery'); },
+  set battery(v: number) { setN('battery', v); },
+  get doorCooldown() { return getN('doorCooldown'); },
+  set doorCooldown(v: number) { setN('doorCooldown', v); },
+  get advanceRequests() { return getN('advanceRequests'); },
+  set advanceRequests(v: number) { setN('advanceRequests', v); },
+  get phase() { return getN('phase'); },
+  set phase(v: number) { setN('phase', v); },
+  get shiftTime() { return getN('shiftTime'); },
+  set shiftTime(v: number) { setN('shiftTime', v); },
+  get level() { return getN('level'); },
+  set level(v: number) { setN('level', v); },
+  get loseRoom() { return getN('loseRoom'); },
+  set loseRoom(v: number) { setN('loseRoom', v); },
+  get doorClosed() { return getB('doorClosed'); },
+  set doorClosed(v: boolean) { setB('doorClosed', v); },
+  get crankHeld() { return getB('crankHeld'); },
+  set crankHeld(v: boolean) { setB('crankHeld', v); },
+  get crankOverSpeed() { return getB('crankOverSpeed'); },
+  set crankOverSpeed(v: boolean) { setB('crankOverSpeed', v); },
 };
 
 /** Short LCD messages ("MAX FEEDS", "LOOK DOWN"...) that override the status readout. */
@@ -50,5 +52,34 @@ export const lcdFlash = {
     this.lines[2] = l3;
     this.tone = tone;
     this.left = seconds;
+  },
+};
+
+/** Tiny typed event bus so systems stay decoupled. */
+type Events = {
+  start: [];
+  win: [];
+  lose: [fromRoom: number];
+  knock: [];
+  alert: [cam: number]; // zombie noticed the camera (2 s)
+  haywire: [cam: number]; // eyes turn red (3 s)
+  camDestroyed: [cam: number];
+  door: [closed: boolean];
+  ui: [];
+};
+type Handler<K extends keyof Events> = (...args: Events[K]) => void;
+const handlers: { [K in keyof Events]?: Handler<K>[] } = {};
+export const bus = {
+  on<K extends keyof Events>(name: K, fn: Handler<K>): () => void {
+    const list = (handlers[name] ??= []) as Handler<K>[];
+    list.push(fn);
+    return () => {
+      const i = list.indexOf(fn);
+      if (i >= 0) list.splice(i, 1);
+    };
+  },
+  emit<K extends keyof Events>(name: K, ...args: Events[K]): void {
+    const list = handlers[name] as Handler<K>[] | undefined;
+    if (list) for (const fn of [...list]) fn(...args);
   },
 };

@@ -1,7 +1,7 @@
 import { createSystem, MathUtils, Pressed, type Entity } from '@iwsdk/core';
 import { GameConfig as C } from './config/gameConfig.js';
 import { DoorLever, SecurityDoor } from './game-components.js';
-import { G, lcdFlash } from './gameState.js';
+import { bus, G, lcdFlash, Phase } from './gameState.js';
 
 /**
  * Security door: a lever on the desk rolls the shutter down/up. Its own 30 s
@@ -21,6 +21,7 @@ export class DoorSystem extends createSystem({
   }
 
   private operate(): void {
+    if (G.phase !== Phase.Playing) return;
     if (G.battery <= 0) {
       lcdFlash.show('NO POWER', 'DOOR DEAD', '', 'warn');
       return;
@@ -30,6 +31,7 @@ export class DoorSystem extends createSystem({
       return;
     }
     G.doorClosed = !G.doorClosed;
+    bus.emit('door', G.doorClosed);
     G.doorCooldown = C.doorRules.cooldownSec;
     G.battery = Math.max(0, G.battery - C.battery.doorOperationCost);
   }

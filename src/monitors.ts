@@ -8,7 +8,7 @@ import {
 } from '@iwsdk/core';
 import { GameConfig as C } from './config/gameConfig.js';
 import { Monitor } from './game-components.js';
-import { G, lcdFlash } from './gameState.js';
+import { G, lcdFlash, Phase } from './gameState.js';
 
 /**
  * Step 2: poke (or ray-point) a monitor to switch its feed on/off, with a CRT
@@ -37,6 +37,7 @@ export class MonitorSystem extends createSystem({
   }
 
   private toggle(entity: Entity): void {
+    if (G.phase !== Phase.Playing) return;
     if (entity.getValue(Monitor, 'dead')) return;
     if (entity.getValue(Monitor, 'on')) {
       entity.setValue(Monitor, 'on', false);
