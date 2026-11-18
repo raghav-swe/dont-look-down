@@ -41,5 +41,5 @@ export default defineConfig({
     esbuildOptions: { target: 'esnext' },
   },
   publicDir: 'public',
-  base: '/dont-look-down',
+  base: './',
 });

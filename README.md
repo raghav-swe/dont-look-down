@@ -1,45 +1,149 @@
-# IWSDK App
+# Don't Look Down
 
-This project uses `iwsdk.config.json` for declarative scene, asset, component,
-XR, and emulator configuration. Application systems remain explicit in
-`src/index.ts`.
+A hands-only, seated VR horror game for Meta Quest, built with the
+[Meta Immersive Web SDK](https://developers.meta.com/horizon/develop/web/immersive-web-sdk/) (IWSDK) and Three.js.
+
+You are the night-shift security guard at **Afton's Multispeciality Hospital**,
+locked in the security booth. The "patients" are not patients any more. You have
+five minutes (a 300 second shift, 12:00 AM to 6:00 AM) to keep every one of them
+out of your room.
+
+> Submission for the Meta VR Start Developer Competition 2026, Gaming track,
+> New Experience division.
+
+## How to play
+
+You never leave your seat. Everything you touch is on the desk or the wall in
+front of you, and the whole game is played with tracked hands (no controllers).
+
+| Goal | Rule |
+|---|---|
+| **Win** | Survive until the desk clock reads 6:00 AM (300 s). |
+| **Lose** | Any single zombie enters the Security Room. |
+
+**Watch the cameras.** Six CCTV monitors cover the hospital: Patient Ward,
+Janitor's Closet, Reception, Parking, Visitor Lounge and Canteen. Poke (or point
+at and pinch) a monitor to switch its feed on or off. You can only run **3 feeds
+at once**.
+
+**Don't stare too long.** A live camera makes noise. If a zombie is in a room
+you are watching, it notices the camera after 2 seconds, goes into a frenzy at
+3 seconds (the point of no return) and wrecks the camera at 5 seconds. A
+destroyed camera shows static for the rest of the shift, and every zombie that
+was in that room moves one room closer to you. Switch the feed off before the
+3 second mark and nothing happens.
+
+**Keep the power up.** Every feed, the door and the idle booth drain the
+battery shown on the desk LCD. At 0% the cameras die and the door opens.
+
+- **Hand crank** (desk, front edge): look down so the crank is in view, grab it
+  and turn. Faster turning charges faster, up to a safe speed. Crank too hard and
+  it grinds loudly, and the noise pulls every zombie in the building closer.
+- **Door lever** (desk, left): rolls the security shutter down or up. A closed
+  shutter stops zombies at the door (you will hear them knock) but costs
+  battery to hold and to operate, and it has a 30 second cooldown.
+
+**Zombies** wander the hospital along its real floor plan. Each one gets a move
+every 8 seconds: half the time a random neighbouring room, half the time one
+step towards you. Reception is the last room before the Security Room, so that
+is where the shutter matters most.
+
+### Controls
+
+| Action | Gesture |
+|---|---|
+| Switch a monitor on/off, press the door lever, press menu buttons | Poke with the index finger, or point and pinch |
+| Operate the crank | Pinch the handle (head pitched down) and turn |
+| Start / restart | Poke **START SHIFT** / **PLAY AGAIN** on the terminal above the desk |
+
+### Levels
+
+| Level | Status |
+|---|---|
+| **Uneasy** (3 zombies, 3 feeds) | Playable |
+| Paranoid | Coming soon |
+| Psychotic | Coming soon |
+
+## Run it
+
+Requires Node 20.19+ or 22.12+.
 
 ```sh
 npm install
-npm run dev
+npm run dev        # dev server + managed browser with the IWER Quest emulator
+npm run typecheck
+npm run build      # static site in dist/
+npm run preview
 ```
 
-Use the Runtime and Editor controls in the managed browser to switch between
-the running experience and its authored scene.
+The dev server runs on `https://localhost:8081/` (accept the local certificate
+warning). To try it on a headset, open the network URL printed by
+`npm run dev` on a Quest on the same Wi-Fi.
 
-## Starter content
+## Deploy
 
-The robot and welcome panel are small examples of authored scene content plus
-runtime systems. The robot turns toward the player's head and plays a sound
-when pressed. To remove the robot, delete its scene node, its `RobotSystem`
-registration from `src/index.ts` or `src/index.js`, and its `Robot` registration
-from `src/components.ts` or `src/components.js`; you can then delete the unused
-robot component and system files. To remove the welcome panel, delete its scene
-node and its `PanelSystem` registration from the application entry point.
+The build is a static site (`dist/`) and works on any static host over HTTPS.
+`vite.config.ts` uses a relative base (`./`), so it works at a domain root
+(for example Vercel) and from a subpath.
 
-The robot stands on the second of three numbered stations. The first holds dark
-pieces you can grab and move, and the third holds a ring you can spin in place.
-The studio props (the plinths and the dark pieces, plus the floor and stage in VR
-and Desktop 3D) are built in code in `src/scene-assets/studio.scene-asset.ts` or
-`.js`. The VR and Desktop 3D background furniture is built the same way in
-`src/scene-assets/decor.scene-asset.ts` or `.js`, so the starter downloads no
-extra models. To remove any of them, delete their scene nodes and their entries
-in `src/assets.ts` or `src/assets.js`, then delete the files you no longer use.
-The station labels are `public/ui/label-*.uikitml`.
+On Vercel: import the repository, framework preset **Vite**, build command
+`npm run build`, output directory `dist`.
 
-The rest of the look is built-in components in the scene, which you can edit in
-the editor without code. The soft light on every object is the scene root's
-`IBLGradient` (select the Level Root to edit it), and the soft shadows under
-each object are `ContactShadow` nodes. In VR and Desktop 3D, the sky is the
-scene root's `DomeGradient` (its colors, tilt and dither are also on the Level
-Root), and the floor fades into it through the `DomeFade` on the floor node. AR
-projects have no sky or floor, so passthrough stays visible, and a
-`ShadowCatcher` node grounds the stations.
+## Tech
 
-- Minimal scene walkthrough: https://iwsdk.dev/guides/01b-minimal-scene.html
-- XR-enabled projects — IWER emulator controls: https://iwsdk.dev/guides/02-testing-experience.html#iwer-controls
+- IWSDK (`@iwsdk/core`) with Three.js, TypeScript and Vite
+- ECS systems: zombie AI, camera timeline, battery, crank, door, UI, audio
+- The Security Room is an AI-generated 360 panorama projected onto a real box
+  room (custom GLSL box projection), with real 3D desk, monitor wall, crank, lever
+  and security shutter in front of it
+- CCTV monitors use a custom GLSL shader: grain, scanlines, vignette, chroma
+  shift, flicker, CRT power-on, haywire tint and dead-camera static
+- Zombie feeds are muted, hardware-decoded H.264 `<video>` elements used as
+  `VideoTexture`s; the game timer drives them
+- All audio is synthesised at runtime with WebAudio (no audio files)
+- No network calls at runtime except loading the game's own assets
+
+## Project layout
+
+```
+iwsdk.config.json        project config (scene, XR features, emulator)
+src/config/gameConfig.ts every tunable number: timings, battery, crank, layout
+src/data/rooms.json      hospital floor plan the zombies walk
+src/ai.ts                EntityAISystem (zombie movement)
+src/cameras.ts           5 s zombie timeline + video clips
+src/monitors.ts          monitor toggle, power-on, feed limit
+src/cctvShader.ts        monitor GLSL
+src/battery.ts           battery, desk LCD
+src/crank.ts, door.ts    crank and shutter
+src/game.ts, ui.ts       game flow, terminal, clock, jump scare
+src/audio.ts             synthesised sound
+src/room.ts, roomBox.ts  room, desk, monitor wall, panorama box projection
+public/assets/           panorama, CCTV stills, zombie clips
+assets/                  original source images and clips
+CONTEXT.md               design spec
+```
+
+Tuning the game (zombie speed, battery drain, crank speed, number of zombies,
+room size) is done in `src/config/gameConfig.ts`.
+
+## Assets and credits
+
+- The panorama, the six CCTV room images and the six zombie clips are
+  AI-generated for this project.
+- Music and sound effects are generated in code. There are no third-party logos,
+  music or brand assets. "Afton's" is an intentional easter egg.
+
+## Known limitations
+
+- Levels 2 and 3 are not built yet; their buttons say "Coming soon".
+- The monitors are about 2.2 m away, so most are out of arm's reach from a
+  seated position. The intended way to reach them is the hand ray: point at a
+  monitor and pinch.
+- Performance and comfort have been checked in the IWER emulator only. The
+  CCTV stills are 2560x1440 and the zombie feeds are 720p, which may need
+  trimming on Quest hardware.
+
+## Content
+
+Horror theme: zombies, blood in the environment art, and a jump scare when a
+shift is lost.
